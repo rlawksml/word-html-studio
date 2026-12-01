@@ -80,7 +80,7 @@ test("persists records, rejects stale writes, and cleans uploaded images", { ski
     const versionResponse = await appFetch("/api/version");
     await assertStatus(versionResponse, 200);
     const version = await versionResponse.json();
-    assert.equal(version.productVersion, "1.1.0-rc.1");
+    assert.equal(version.productVersion, "1.2.0");
     assert.equal(version.databaseSchemaVersion, 202609070002);
     assert.equal(version.expectedSchemaVersion, 202609070002);
     assert.equal(version.compatible, true);
