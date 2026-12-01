@@ -18,6 +18,8 @@ TC별 실제 검증/차단 결과는 [롤백 준비 검증 기록](test-reports/
 
 ## 1. 되돌릴 대상을 이름이 아닌 실제 배포물로 고정
 
+> 2026-12-01 기준 운영은 v1.1 Worker(`https://bookstore-news-studio-v11.rlawksml.workers.dev/`)다. 아래 표는 v1.0 Sites 시절 기준선 기록이며, 그 주소는 지금 소유자 전용 비공개로 운영 DB를 읽기 전용으로만 본다.
+
 읽기 전용 Sites 메타데이터에서 확인한 기준선:
 
 | 항목 | 관찰값 |

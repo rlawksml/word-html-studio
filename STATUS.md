@@ -1,4 +1,4 @@
-# 현재 상태와 작업 재개 — 2026-11-25 KST
+# 현재 상태와 작업 재개 — 2026-12-01 KST
 
 다른 컴퓨터·AI 환경에서는 AGENTS.md → 이 문서 → docs/CROSS_ENVIRONMENT.md → docs/RELEASE_FLOW.md → TODO.md 순서로 읽고, 원격 브랜치·PR 상태를 다시 확인한다.
 
@@ -41,6 +41,13 @@
 - 병합 전 develop push로 배포되는 워크플로가 없음을 확인했다(CI push 트리거는 main뿐).
 - 인계 문서 PR #96은 이 브랜치(`codex/v1.2-task-staging-deploy-verify`)에 합쳐 develop 통합 경로로 옮겼다. #96의 브랜치 이름은 develop PR 이름 규칙과 맞지 않았다.
 
+## 운영 주소 확인 (2026-12-01)
+
+- 공식 운영 주소는 v1.1 Worker `https://bookstore-news-studio-v11.rlawksml.workers.dev/` 하나다. 옛 v1.0 Sites `bookstore-news-studio.rlawksml.chatgpt.site`는 소유자 전용 비공개이며, v1.1의 읽기 전용 프록시로 같은 운영 DB를 본다. **DB가 갈라진 것이 아니다**(이전 "DB 두 곳" 추정은 철회).
+- 두 화면의 숫자가 달라 보인 이유: 11월 발행분은 42건이지만 v1.1 방문자 화면은 다른 달 발행분 중 11월 일정 7건을 더해 49건을 표시한다. 표시 방식은 #112에서 다룬다.
+- 운영 주소 문서(TEST_GUIDE, TEST_CASES)를 v1.1 주소로 고쳤다. ROLLBACK_PREPARATION의 v1.0 기준선 표는 기록으로 남기고 안내만 붙였다.
+- 확인 필요: `/api/workspace`는 제출 상태로 거르지 않아 방문자 화면에 작성 중 제출의 소식도 표시된다. 의도인지 #112에서 함께 확인한다.
+
 ## ⚠️ 위험 사항 (2026-11-25 확인)
 
 | 위험 | 현재 상태 | 지키는 방법 |
@@ -66,3 +73,4 @@
 1. **[결정 필요] 스테이징 브라우저 확인**: 스테이징 URL 접근을 열지 결정한다. 여는 경우 `/__staging/login` 입장 게이트가 막아주는지 먼저 확인하고, HTML 미리보기·복사, 사진 ZIP 다운로드·압축 해제, 12월호 해 넘김 날짜, 마감·종료 라벨 색을 본다.
 2. **develop → main 릴리스 PR**: 브라우저 확인 후 `release(v1.2.0): …`로 만든다. 릴리스 PR은 squash하지 않는다. 운영 백업과 롤백 대상 기록(docs/ROLLBACK_PREPARATION.md)을 확인한다.
 3. **운영 배포**: 별도 사용자 승인 후 기존 `bookstore-news-studio-v11` Worker에만 반영하고 `/api/version`으로 배포 SHA를 대조한다. 배포 후 이슈 #97~#100을 닫는다.
+4. **v1.3 후보**: #112 방문자 화면 월별 소식 수 구성 표시(결정 필요), #109 사진 원본 다운로드 404, #110 외부 편집기 줄바꿈. 옛 v1.0 Sites를 비공개 유지할지 종료할지 결정한다.
