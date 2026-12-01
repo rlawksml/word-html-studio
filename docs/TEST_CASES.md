@@ -68,7 +68,7 @@ exactfb75c62에서 typecheck/lint/build/기본26파일247TC와 엄격 자식 종
 
 - 기준 버전: `main`
 - 최초 작성일: 2026-07-28
-- 운영 주소: `https://bookstore-news-studio.rlawksml.chatgpt.site/`
+- 운영 주소: `https://bookstore-news-studio-v11.rlawksml.workers.dev/` (2026-12-01 확인. 옛 v1.0 Sites 주소는 비공개, 운영 대상 아님)
 - 자동 테스트 위치: `apps/web/tests/`
 - 실행 명령: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, 격리 환경에서만 `npm run test:integration:local`
 
