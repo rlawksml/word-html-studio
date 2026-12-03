@@ -212,7 +212,7 @@ test("publishes complete SEO metadata, discovery routes, and a social preview", 
   ]);
 
   const home = await homeResponse.text();
-  assertCanonicalUrl(home, "https://bookstore-news-studio.rlawksml.chatgpt.site/");
+  assertCanonicalUrl(home, "https://bookstore-news-studio-v11.rlawksml.workers.dev/");
   assert.match(home, /property="og:title" content="지관서가 동네책방 소식"/);
   assert.match(home, /property="og:image" content="https:\/\/bookstore-news-studio\.rlawksml\.chatgpt\.site\/og-bookstore-news\.png"/);
   assert.match(home, /name="twitter:card" content="summary_large_image"/);
@@ -221,7 +221,7 @@ test("publishes complete SEO metadata, discovery routes, and a social preview", 
   assert.match(home, /CollectionPage/);
 
   const help = await helpResponse.text();
-  assertCanonicalUrl(help, "https://bookstore-news-studio.rlawksml.chatgpt.site/help");
+  assertCanonicalUrl(help, "https://bookstore-news-studio-v11.rlawksml.workers.dev/help");
   const improvements = await improvementsResponse.text();
   assert.match(improvements, /name="robots" content="noindex, nofollow"/);
 
