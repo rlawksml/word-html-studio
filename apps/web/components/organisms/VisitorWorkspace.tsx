@@ -3,14 +3,18 @@ import { PublicNewsDetail } from "@/components/molecules/PublicNewsDetail";
 import type { StudioController } from "@/hooks/use-studio-controller";
 import { formatDate, formatMonth } from "@/lib/workspace-formatters";
 import { newsOccursOnDate } from "@/lib/news-schedule";
+import { visitorNewsCount, visitorNewsCountNote } from "@/lib/visitor-news-count";
 
 // 로그인하지 않은 방문자가 달력과 공개 소식을 탐색하는 읽기 전용 화면입니다.
 export function VisitorWorkspace({ studio }: { studio: StudioController }) {
   const { month, search, selectedDay, publicEntries, filteredEntries, publicDetailData, bookstoreColor, setSearch, setPublicDetail } = studio;
-  const publicNewsCount = publicEntries.reduce((sum, item) => sum + item.items.length, 0);
+  // 상단 숫자는 "그달에 볼 수 있는 소식" 전체이고, 다른 달 발행분이 섞이면 구성을 한 줄로 밝힙니다(#112).
+  const newsCount = visitorNewsCount(publicEntries, month);
+  const publicNewsCount = newsCount.total;
+  const newsCountNote = visitorNewsCountNote(newsCount, month);
   return <>
     <section className="visitor-page">
-      <div className="visitor-hero"><span>JIGWANSEOGA LOCAL BOOKS</span><h1>{formatMonth(month)}<br />동네책방 소식</h1><a className="visitor-cta" href="https://jigwanseoga.org/133" target="_blank" rel="noreferrer">지관서가 동네책방 바로가기 ↗</a><div className="visitor-kpis"><strong>{publicEntries.length}<small>책방</small></strong><strong>{publicNewsCount}<small>소식</small></strong></div></div>
+      <div className="visitor-hero"><span>JIGWANSEOGA LOCAL BOOKS</span><h1>{formatMonth(month)}<br />동네책방 소식</h1><a className="visitor-cta" href="https://jigwanseoga.org/133" target="_blank" rel="noreferrer">지관서가 동네책방 바로가기 ↗</a><div className="visitor-kpis"><strong>{publicEntries.length}<small>책방</small></strong><strong>{publicNewsCount}<small>소식</small></strong></div>{newsCountNote && <p className="visitor-kpi-note">{newsCountNote}</p>}</div>
       <div className="visitor-content">
         <NewsCalendar studio={studio} />
         <div className="discovery-tools"><label><span className="sr-only">책방이나 소식 검색</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="책방이나 소식을 검색해 보세요" /></label></div>
