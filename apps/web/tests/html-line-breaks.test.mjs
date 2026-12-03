@@ -109,6 +109,7 @@ test("HTML-DIGEST-01 newsletter layout keeps order, hierarchy, optional date and
     { ...makeNews(2), title: "날짜 없음", description: "" },
     { ...makeNews(3), title: "빠지는 소식", includeInDigest: false },
   ]);
+  a.bookstore.address = "강원 강릉시\n교동 1-2  2층";
   const b = make(1, "첫째 책방", "", [{ ...makeNews(4), title: "짧은 소개", description: "  들여쓴\n소개  " }]);
   const draft = make(3, "작성 중", "속초", [{ ...makeNews(5), title: "안 보임" }]);
   draft.submission.status = "draft";
@@ -121,9 +122,10 @@ test("HTML-DIGEST-01 newsletter layout keeps order, hierarchy, optional date and
   assert.match(html, /<h1 style="[^"]*Noto Serif KR/, "serif headings");
   assert.equal((html.match(/<h2 /g) || []).length, 2);
   assert.equal((html.match(/<h3 /g) || []).length, 3);
-  assert.ok(html.includes(">강릉</span>둘째 &lt;책방&gt;</h2>"));
+  // The address sits on one line right under the bookstore name; region is the fallback.
+  assert.ok(html.includes(">둘째 &lt;책방&gt;</h2>\n    <p style=\"margin:2px 0 0;font-size:.88em;color:#7a5f45\">강원 강릉시 교동 1-2 2층</p>"));
   assert.ok(html.includes('<span aria-hidden="true">📚</span> 긴 소개</h3>'), "default emoji");
-  assert.ok(html.includes(">첫째 책방</h2>"), "no empty region span");
+  assert.ok(html.includes(">첫째 책방</h2>\n    <div"), "no empty address line");
   // 80 code points then an ellipsis; the emoji is not split, newlines collapse to spaces.
   assert.ok(html.includes(`>${"가".repeat(79)}📚…</p>`));
   assert.ok(html.includes(">들여쓴 소개</p>"));

@@ -111,9 +111,11 @@ export function digestHtml(submissions: Submission[], bookstores: Bookstore[], f
       <p style="margin:6px 0 0;color:#3d3a35">${escapeHtml(excerpt)}</p>` : ""}
     </div>`;
     }).join("\n    ");
-    const region = bookstore.region ? `<span style="display:block;font-family:${SANS};font-size:.66em;font-weight:normal;letter-spacing:.04em;color:#7a5f45">${escapeHtml(bookstore.region)}</span>` : "";
+    // 책방 이름 바로 아래에 주소를 한 줄로 둡니다. 주소가 없으면 지역을 씁니다.
+    const location = (bookstore.address || bookstore.region || "").replace(/\s+/g, " ").trim();
     return items ? `<section style="margin:0;padding:24px 0 26px;border-top:1px solid #ece4d6">
-    <h2 style="margin:0;font-family:${SERIF};font-size:1.35em;font-weight:700;line-height:1.35;color:#1f1d1a">${region}${escapeHtml(bookstore.name)}</h2>
+    <h2 style="margin:0;font-family:${SERIF};font-size:1.35em;font-weight:700;line-height:1.35;color:#1f1d1a">${escapeHtml(bookstore.name)}</h2>${location ? `
+    <p style="margin:2px 0 0;font-size:.88em;color:#7a5f45">${escapeHtml(location)}</p>` : ""}
     ${items}
   </section>` : "";
   }).filter(Boolean).join("\n  ");
