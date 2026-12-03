@@ -44,10 +44,23 @@ test("HTML-SAFE-02 names stay within 50 units without splitting emoji", () => {
 test("HTML-SAFE-03 every ZIP path uses the shared name and an escaped title", async () => {
   const [zipSource, controller, generator] = await Promise.all(["../lib/news-zip-package.ts", "../hooks/use-studio-controller.ts", "../lib/html-generators.ts"]
     .map((path) => readFile(new URL(path, import.meta.url), "utf8")));
-  assert.equal((zipSource.match(/newsImageFilename\(submission\.month, bookstore\.name,/g) || []).length, 2);
+  assert.equal((zipSource.match(/newsImageFilename\(submission\.month, bookstore\.name,/g) || []).length, 3);
   assert.match(zipSource, /<title>\$\{escapeHtml\(bookstore\.name\)\}<\/title>/);
   for (const source of [zipSource, controller, generator]) assert.doesNotMatch(source, /\.name\.split\("\."\)\.pop\(\)/);
   assert.match(controller, /const plan = newsZipPlan\(submission, bookstore, withHtml\)/);
+});
+
+test("ZIP-PLAN-02 ZIP preview paths stay inside the photo folder and stay escaped (#119)", () => {
+  const { bookstore, submission } = fixture([image('x#1%.jpg" onerror="alert(1)'), image("../../etc/passwd")]);
+  submission.news[0].title = "행사 #1 ?50%";
+  const zipHtml = newsZipPlan(submission, bookstore, true).documents[0].content;
+  const srcs = [...zipHtml.matchAll(/<img src="([^"]*)"/g)].map((match) => match[1]);
+  assert.equal(srcs.length, 2);
+  for (const src of srcs) {
+    assert.match(src, /^%EC%82%AC%EC%A7%84\/[^/"?#]+$/);
+    assert.ok(decodeURIComponent(src.split("/")[1]).startsWith("2026-12_테스트_책방_01_0"));
+  }
+  assert.ok(!zipHtml.includes('onerror="'));
 });
 
 test("ZIP-PLAN-01 the extracted plan keeps the previous ZIP layout and order", () => {
@@ -62,7 +75,14 @@ test("ZIP-PLAN-01 the extracted plan keeps the previous ZIP layout and order", (
   assert.deepEqual(bundle.photos, photos.photos);
   assert.deepEqual(bundle.documents.map((document) => document.name), ["2026-12_테스트_책방.html", "2026-12_테스트_책방_HTML코드_복사용.txt", "사진배치안내.txt"]);
   const pasteReady = generatedHtml(submission, bookstore, false);
-  assert.equal(bundle.documents[0].content, `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>테스트 책방</title></head><body>${pasteReady}</body></html>`);
   assert.equal(bundle.documents[1].content, pasteReady);
+  // #119: the unzipped HTML shows the photos from the same ZIP's 사진 folder, in the photo order.
+  const zipHtml = bundle.documents[0].content;
+  assert.ok(zipHtml.startsWith('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>테스트 책방</title></head><body>'));
+  const srcs = [...zipHtml.matchAll(/<img src="([^"]*)"/g)].map((match) => decodeURIComponent(match[1]));
+  assert.deepEqual(srcs, bundle.photos.map((photo) => `사진/${photo.name}`));
+  assert.ok(!zipHtml.includes("<!-- IMAGE:"));
+  assert.ok(!zipHtml.includes("example.invalid"));
+  assert.equal(submission.news[0].images[0].url, "https://example.invalid/a.jpg");
   assert.equal(bundle.documents[2].content, "1. 행사\n- 2026-12_테스트_책방_01_01_행사.PNG\n- 2026-12_테스트_책방_01_02_행사.jpg\n\n2. 둘째 소식\n");
 });
