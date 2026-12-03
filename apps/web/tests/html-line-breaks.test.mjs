@@ -66,6 +66,24 @@ test("HTML-LINES-04 preview and copy share body; captions convert but attributes
   assert.ok(!copy.includes("<figure"));
 });
 
+test("HTML-LINES-06 indentation and repeated spaces survive editors that collapse whitespace (#110)", () => {
+  assert.equal(escapeMultilineHtml("- 1탄: 첫 문단\n\n- 2탄: 문단 안에서\n  들여쓰기와  연속 공백"),
+    "- 1탄: 첫 문단<br><br>- 2탄: 문단 안에서<br>&nbsp;&nbsp;들여쓰기와 &nbsp;연속 공백");
+  assert.equal(escapeMultilineHtml("단어 사이 한 칸"), "단어 사이 한 칸");
+  assert.equal(escapeMultilineHtml("a   b"), "a &nbsp;&nbsp;b");
+  assert.equal(escapeMultilineHtml("\t탭"), "&nbsp;&nbsp;&nbsp;&nbsp;탭");
+  assert.equal(escapeMultilineHtml(' "<인용>"  & '), '&nbsp;&quot;&lt;인용&gt;&quot; &nbsp;&amp; ');
+  const { bookstore, submission, news } = fixture();
+  news.description = "  들여쓴 문단\n\n둘째  문단";
+  const body = (html) => html.match(/<p style="margin:0 0 14px;line-height:1.8">(.*?)<\/p>/s)[1];
+  const preview = generatedHtml(submission, bookstore, true);
+  const copy = generatedHtml(submission, bookstore, false);
+  assert.equal(body(preview), body(copy));
+  assert.equal(body(copy), "&nbsp;&nbsp;들여쓴 문단<br><br>둘째 &nbsp;문단");
+  // A plain single space never becomes &nbsp;, so long text still wraps by width.
+  assert.ok(!body(copy).includes("들여쓴&nbsp;문단"));
+});
+
 test("HTML-LINES-05 generation never mutates source and digest remains title-only", () => {
   const { bookstore, submission, news } = fixture();
   news.description = "원본\r\n보존\n";
