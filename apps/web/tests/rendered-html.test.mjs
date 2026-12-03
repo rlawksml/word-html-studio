@@ -354,7 +354,9 @@ test("packages a preview document and paste-ready HTML text for editors", async 
   const source = await readApplicationSource();
   assert.match(source, /const pasteReadyHtml = generatedHtml\(submission, bookstore, false\)/);
   assert.match(source, /_HTML코드_복사용\.txt`\, pasteReadyHtml\)/);
-  assert.match(source, /<body>\$\{pasteReadyHtml\}<\/body>/);
+  // #119: the unzipped preview document shows the ZIP photo folder; the TXT stays paste-ready.
+  assert.match(source, /const previewHtml = generatedHtml\(localPreview, bookstore, true\)/);
+  assert.match(source, /<body>\$\{previewHtml\}<\/body>/);
   assert.match(source, /HTML·TXT·사진 ZIP/);
   assert.match(source, /미리보기 HTML, 복사용 TXT, 원본 사진을 한 번에 받습니다/);
 });
