@@ -9,7 +9,7 @@ const { result: bundled, lifecycle } = await bundleWithOwnedService({
   tsconfig: fileURLToPath(new URL("../tsconfig.json", import.meta.url)),
   bundle: true, write: false, platform: "node", format: "esm",
 });
-const { generatedHtml, digestHtml, escapeMultilineHtml, makeNews, makeSubmission, blankBookstore, displayLabelBackground, DISPLAY_LABELS } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
+const { generatedHtml, digestHtml, digestEmoji, escapeMultilineHtml, makeNews, makeSubmission, blankBookstore, displayLabelBackground, DISPLAY_LABELS } = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
 
 function fixture() {
   const bookstore = { ...blankBookstore(), id: 1, name: "테스트 책방", region: "테스트 지역" };
@@ -117,10 +117,12 @@ test("HTML-DIGEST-01 newsletter layout keeps order, hierarchy, optional date and
   assert.ok(html.indexOf("둘째 &lt;책방&gt;") < html.indexOf("첫째 책방"));
   assert.ok(!html.includes("작성 중") && !html.includes("빠지는 소식"));
   assert.equal((html.match(/<h1 /g) || []).length, 1);
-  assert.match(html, /<h1[^>]*><span[^>]*>지관서가 전해주는<\/span> 동네 책방 2026년 12월 소식<\/h1>/);
+  assert.match(html, /<h1[^>]*><span style="display:block;[^"]*">지관서가가 전해주는<\/span>동네책방 2026년 12월 소식<\/h1>/);
+  assert.match(html, /<h1 style="[^"]*Noto Serif KR/, "serif headings");
   assert.equal((html.match(/<h2 /g) || []).length, 2);
   assert.equal((html.match(/<h3 /g) || []).length, 3);
   assert.ok(html.includes(">강릉</span>둘째 &lt;책방&gt;</h2>"));
+  assert.ok(html.includes('<span aria-hidden="true">📚</span> 긴 소개</h3>'), "default emoji");
   assert.ok(html.includes(">첫째 책방</h2>"), "no empty region span");
   // 80 code points then an ellipsis; the emoji is not split, newlines collapse to spaces.
   assert.ok(html.includes(`>${"가".repeat(79)}📚…</p>`));
@@ -130,6 +132,18 @@ test("HTML-DIGEST-01 newsletter layout keeps order, hierarchy, optional date and
   assert.ok(!noDate.includes("일정") && !noDate.includes("<p"), "no empty date or excerpt paragraphs");
   assert.ok(!html.includes("<br>") && !/width:\s*\d{3,}px(?!;margin)/.test(html.replace("max-width:760px", "")), "no fixed widths that force horizontal scroll");
   assert.match(digestHtml([], [], "2026-12"), /포함된 소식이 없습니다/);
+});
+
+test("HTML-DIGEST-02 each news title gets a fitting emoji from simple keyword rules (#111)", () => {
+  assert.equal(digestEmoji("12월 휴무 안내"), "📢");
+  assert.equal(digestEmoji("그림책 읽기 모임"), "🧸");
+  assert.equal(digestEmoji("작가와의 만남: 바다를 쓰는 사람들"), "✍️");
+  assert.equal(digestEmoji("연말 낭독회"), "📖");
+  assert.equal(digestEmoji("사진전 오프닝"), "🖼️");
+  assert.equal(digestEmoji("12월 소식", "작은 콘서트가 열립니다"), "🎵");
+  assert.equal(digestEmoji("자동차 없는 날"), "📚", "a bare 차 does not mean tea");
+  assert.equal(digestEmoji("아이디어 나눔"), "📚");
+  assert.equal(digestEmoji(""), "📚");
 });
 
 test("HTML-LINES-07 the owned native bundler closes before test registration", () => {

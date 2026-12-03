@@ -62,15 +62,40 @@ export function generatedHtml(submission: Submission, bookstore: Bookstore, incl
 }
 
 const DIGEST_EXCERPT_LENGTH = 80;
+const SERIF = "'Noto Serif KR','Noto Serif CJK KR','Nanum Myeongjo','AppleMyungjo','Batang',serif";
+const SANS = "'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',Arial,sans-serif";
 /** 통합본 소개는 줄바꿈·연속 공백을 한 칸으로 합치고 앞부분만 보여 줍니다. 이모지 같은 서로게이트 쌍을 자르지 않습니다. */
 export function digestExcerpt(value: string, limit = DIGEST_EXCERPT_LENGTH) {
   const chars = Array.from(value.replace(/\s+/g, " ").trim());
   return chars.length > limit ? `${chars.slice(0, limit).join("").trimEnd()}…` : chars.join("");
 }
 
+// 제목·소개의 낱말로 소식 성격에 맞는 이모지를 고릅니다. 위에서부터 먼저 맞는 규칙을 쓰고, 없으면 책 이모지입니다.
+const DIGEST_EMOJI_RULES: Array<[RegExp, string]> = [
+  [/휴무|휴관|운영\s*안내|영업\s*시간|공지/, "📢"],
+  [/그림책|어린이|아이와|아이들|키즈|가족/, "🧸"],
+  [/북토크|작가|저자|만남/, "✍️"],
+  [/낭독|읽기|독서|함께\s*읽|책\s*모임|북클럽/, "📖"],
+  [/시\s*쓰기|필사|글쓰기|에세이/, "🖋️"],
+  [/강연|강의|특강|세미나/, "🎤"],
+  [/공연|음악|콘서트|연주|노래/, "🎵"],
+  [/영화|상영|시네마/, "🎬"],
+  [/전시|사진전|갤러리|그림/, "🖼️"],
+  [/워크숍|만들기|클래스|체험|공방/, "✂️"],
+  [/마켓|장터|플리|판매|할인|굿즈/, "🛍️"],
+  [/산책|여행|답사|걷기/, "🚶"],
+  [/커피|티타임|다과|찻집|차\s*모임/, "☕"],
+  [/모임|모집|신청|참가/, "🙌"],
+];
+export function digestEmoji(title: string, description = "") {
+  const text = `${title} ${description}`;
+  return DIGEST_EMOJI_RULES.find(([pattern]) => pattern.test(text))?.[1] || "📚";
+}
+
 /**
  * 완료된 Submission에서 선택된 소식을 모아 월 통합본 HTML(책방 소식지형, #111)을 만듭니다.
  * 책방 순서는 호출하는 쪽이 정한 순서를 따릅니다. 외부 편집기가 스타일을 지워도 h1·h2·h3·p 구조로 위계가 남습니다.
+ * 제목은 명조, 본문은 고딕으로 대비를 두고, 밝은 종이색 배경에 짙은 글자색으로 대비를 유지합니다.
  */
 export function digestHtml(submissions: Submission[], bookstores: Bookstore[], fallbackMonth: string) {
   const included = submissions.filter((submission) => submission.status === "completed");
@@ -80,22 +105,22 @@ export function digestHtml(submissions: Submission[], bookstores: Bookstore[], f
     const items = submission.news.filter((news) => news.includeInDigest).map((news) => {
       const schedule = formatNewsSchedule(news, submission.month);
       const excerpt = digestExcerpt(news.description || "");
-      return `<div style="margin:16px 0 0">
-      <h3 style="margin:0;font-size:1.15em;line-height:1.45;color:#2c2a27">${escapeHtml(news.title)}</h3>${schedule ? `
-      <p style="margin:4px 0 0;font-size:.92em;color:#8e735b"><strong>일정</strong> ${escapeHtml(schedule.replace(/\s+/g, " "))}</p>` : ""}${excerpt ? `
-      <p style="margin:6px 0 0;color:#4a4640">${escapeHtml(excerpt)}</p>` : ""}
+      return `<div style="margin:18px 0 0">
+      <h3 style="margin:0;font-family:${SERIF};font-size:1.15em;font-weight:700;line-height:1.5;color:#1f1d1a"><span aria-hidden="true">${digestEmoji(news.title, news.description || "")}</span> ${escapeHtml(news.title)}</h3>${schedule ? `
+      <p style="margin:4px 0 0;font-size:.92em;color:#7a5f45"><strong>일정</strong> ${escapeHtml(schedule.replace(/\s+/g, " "))}</p>` : ""}${excerpt ? `
+      <p style="margin:6px 0 0;color:#3d3a35">${escapeHtml(excerpt)}</p>` : ""}
     </div>`;
     }).join("\n    ");
-    const region = bookstore.region ? `<span style="display:block;font-size:.72em;font-weight:normal;letter-spacing:.04em;color:#8e735b">${escapeHtml(bookstore.region)}</span>` : "";
-    return items ? `<section style="margin:0;padding:22px 0 24px;border-top:1px solid #e3d9c6">
-    <h2 style="margin:0;font-size:1.3em;line-height:1.35;color:#2c2a27">${region}${escapeHtml(bookstore.name)}</h2>
+    const region = bookstore.region ? `<span style="display:block;font-family:${SANS};font-size:.66em;font-weight:normal;letter-spacing:.04em;color:#7a5f45">${escapeHtml(bookstore.region)}</span>` : "";
+    return items ? `<section style="margin:0;padding:24px 0 26px;border-top:1px solid #ece4d6">
+    <h2 style="margin:0;font-family:${SERIF};font-size:1.35em;font-weight:700;line-height:1.35;color:#1f1d1a">${region}${escapeHtml(bookstore.name)}</h2>
     ${items}
   </section>` : "";
   }).filter(Boolean).join("\n  ");
   const month = included[0]?.month || fallbackMonth;
-  return `<div style="max-width:760px;margin:0 auto;padding:28px 20px 12px;background:#fbf7ef;color:#2c2a27;font-family:'Apple SD Gothic Neo','Noto Sans KR',Arial,sans-serif;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere">
-  <div style="padding:0 0 18px;border-bottom:2px solid #2c2a27;text-align:center">
-    <h1 style="margin:0;font-size:1.8em;line-height:1.35"><span style="font-size:.5em;font-weight:normal;letter-spacing:.12em;color:#8e735b">지관서가 전해주는</span> 동네 책방 ${formatMonth(month) ? `${formatMonth(month)} ` : ""}소식</h1>
+  return `<div style="max-width:760px;margin:0 auto;padding:32px 20px 14px;background:#fffdf8;color:#1f1d1a;font-family:${SANS};line-height:1.75;word-break:keep-all;overflow-wrap:anywhere">
+  <div style="padding:0 0 20px;border-bottom:2px solid #1f1d1a;text-align:center">
+    <h1 style="margin:0;font-family:${SERIF};font-size:1.8em;font-weight:700;line-height:1.4;color:#1f1d1a"><span style="display:block;margin:0 0 4px;font-family:${SANS};font-size:.5em;font-weight:normal;letter-spacing:.1em;color:#7a5f45">지관서가가 전해주는</span>동네책방 ${formatMonth(month) ? `${formatMonth(month)} ` : ""}소식</h1>
   </div>
   ${blocks || '<p style="margin:24px 0">포함된 소식이 없습니다.</p>'}
 </div>`;
