@@ -84,7 +84,7 @@ test("HTML-LINES-06 indentation and repeated spaces survive editors that collaps
   assert.ok(!body(copy).includes("들여쓴&nbsp;문단"));
 });
 
-test("HTML-LINES-05 generation never mutates source and digest remains title-only", () => {
+test("HTML-LINES-05 generation never mutates source and the digest shows a one-line excerpt (#111)", () => {
   const { bookstore, submission, news } = fixture();
   news.description = "원본\r\n보존\n";
   news.title = "제목\n보존";
@@ -95,8 +95,41 @@ test("HTML-LINES-05 generation never mutates source and digest remains title-onl
   const digest = digestHtml([submission], [bookstore], "2026-06");
   assert.deepEqual({ bookstore, submission }, before);
   assert.ok(digest.includes("제목\n보존"));
-  assert.ok(!digest.includes("원본"));
+  assert.ok(digest.includes(">원본 보존</p>"));
   assert.ok(!digest.includes("<br>"));
+});
+
+test("HTML-DIGEST-01 newsletter layout keeps order, hierarchy, optional date and excerpt (#111)", () => {
+  const make = (id, name, region, news) => ({
+    bookstore: { ...blankBookstore(), id, name, region },
+    submission: { ...makeSubmission(id, "2026-12"), id: id * 10, bookstoreId: id, status: "completed", news },
+  });
+  const a = make(2, "둘째 <책방>", "강릉", [
+    { ...makeNews(1), title: "긴 소개", description: `${"가".repeat(79)}📚끝\n\n다음 문단`, scheduleText: "", dates: ["2026-12-27", "2027-01-03"] },
+    { ...makeNews(2), title: "날짜 없음", description: "" },
+    { ...makeNews(3), title: "빠지는 소식", includeInDigest: false },
+  ]);
+  const b = make(1, "첫째 책방", "", [{ ...makeNews(4), title: "짧은 소개", description: "  들여쓴\n소개  " }]);
+  const draft = make(3, "작성 중", "속초", [{ ...makeNews(5), title: "안 보임" }]);
+  draft.submission.status = "draft";
+  const html = digestHtml([a.submission, b.submission, draft.submission], [b.bookstore, a.bookstore, draft.bookstore], "2026-12");
+  // Caller order wins over bookstore id order; drafts and excluded news stay out.
+  assert.ok(html.indexOf("둘째 &lt;책방&gt;") < html.indexOf("첫째 책방"));
+  assert.ok(!html.includes("작성 중") && !html.includes("빠지는 소식"));
+  assert.equal((html.match(/<h1 /g) || []).length, 1);
+  assert.match(html, /<h1[^>]*><span[^>]*>지관서가 전해주는<\/span> 동네 책방 2026년 12월 소식<\/h1>/);
+  assert.equal((html.match(/<h2 /g) || []).length, 2);
+  assert.equal((html.match(/<h3 /g) || []).length, 3);
+  assert.ok(html.includes(">강릉</span>둘째 &lt;책방&gt;</h2>"));
+  assert.ok(html.includes(">첫째 책방</h2>"), "no empty region span");
+  // 80 code points then an ellipsis; the emoji is not split, newlines collapse to spaces.
+  assert.ok(html.includes(`>${"가".repeat(79)}📚…</p>`));
+  assert.ok(html.includes(">들여쓴 소개</p>"));
+  assert.ok(html.includes("<strong>일정</strong> 12월 27일, 2027년 1월 3일</p>"));
+  const noDate = html.slice(html.indexOf(">날짜 없음</h3>"), html.indexOf("첫째 책방"));
+  assert.ok(!noDate.includes("일정") && !noDate.includes("<p"), "no empty date or excerpt paragraphs");
+  assert.ok(!html.includes("<br>") && !/width:\s*\d{3,}px(?!;margin)/.test(html.replace("max-width:760px", "")), "no fixed widths that force horizontal scroll");
+  assert.match(digestHtml([], [], "2026-12"), /포함된 소식이 없습니다/);
 });
 
 test("HTML-LINES-07 the owned native bundler closes before test registration", () => {

@@ -61,15 +61,43 @@ export function generatedHtml(submission: Submission, bookstore: Bookstore, incl
 </div>`;
 }
 
-/** 완료된 Submission에서 선택된 소식 제목만 모아 월 통합본 HTML을 만듭니다. */
+const DIGEST_EXCERPT_LENGTH = 80;
+/** 통합본 소개는 줄바꿈·연속 공백을 한 칸으로 합치고 앞부분만 보여 줍니다. 이모지 같은 서로게이트 쌍을 자르지 않습니다. */
+export function digestExcerpt(value: string, limit = DIGEST_EXCERPT_LENGTH) {
+  const chars = Array.from(value.replace(/\s+/g, " ").trim());
+  return chars.length > limit ? `${chars.slice(0, limit).join("").trimEnd()}…` : chars.join("");
+}
+
+/**
+ * 완료된 Submission에서 선택된 소식을 모아 월 통합본 HTML(책방 소식지형, #111)을 만듭니다.
+ * 책방 순서는 호출하는 쪽이 정한 순서를 따릅니다. 외부 편집기가 스타일을 지워도 h1·h2·h3·p 구조로 위계가 남습니다.
+ */
 export function digestHtml(submissions: Submission[], bookstores: Bookstore[], fallbackMonth: string) {
   const included = submissions.filter((submission) => submission.status === "completed");
   const blocks = included.map((submission) => {
     const bookstore = bookstores.find((item) => item.id === submission.bookstoreId);
     if (!bookstore) return "";
-    const items = submission.news.filter((news) => news.includeInDigest).map((news) => `<li style="margin:9px 0">${escapeHtml(news.title)}</li>`).join("");
-    return items ? `<section style="margin:0 0 30px"><h2 style="margin:0 0 10px;font-size:1.35em">${escapeHtml(bookstore.name)} <span style="font-size:.7em;color:#777">(${escapeHtml(bookstore.region)})</span></h2><ul style="margin:0;padding-left:22px">${items}</ul></section>` : "";
-  }).join("\n");
+    const items = submission.news.filter((news) => news.includeInDigest).map((news) => {
+      const schedule = formatNewsSchedule(news, submission.month);
+      const excerpt = digestExcerpt(news.description || "");
+      return `<div style="margin:16px 0 0">
+      <h3 style="margin:0;font-size:1.15em;line-height:1.45;color:#2c2a27">${escapeHtml(news.title)}</h3>${schedule ? `
+      <p style="margin:4px 0 0;font-size:.92em;color:#8e735b"><strong>일정</strong> ${escapeHtml(schedule.replace(/\s+/g, " "))}</p>` : ""}${excerpt ? `
+      <p style="margin:6px 0 0;color:#4a4640">${escapeHtml(excerpt)}</p>` : ""}
+    </div>`;
+    }).join("\n    ");
+    const region = bookstore.region ? `<span style="display:block;font-size:.72em;font-weight:normal;letter-spacing:.04em;color:#8e735b">${escapeHtml(bookstore.region)}</span>` : "";
+    return items ? `<section style="margin:0;padding:22px 0 24px;border-top:1px solid #e3d9c6">
+    <h2 style="margin:0;font-size:1.3em;line-height:1.35;color:#2c2a27">${region}${escapeHtml(bookstore.name)}</h2>
+    ${items}
+  </section>` : "";
+  }).filter(Boolean).join("\n  ");
   const month = included[0]?.month || fallbackMonth;
-  return `<div style="max-width:900px;margin:0 auto;background:#fff;padding:32px;font-family:'Apple SD Gothic Neo',Arial,sans-serif;line-height:1.7;color:#222"><h1 style="text-align:center;font-size:1.9em;margin:0 0 36px">지관서가 전해주는 동네 책방 ${formatMonth(month) ? `${formatMonth(month)} ` : ""}소식</h1>${blocks || "<p>포함된 소식이 없습니다.</p>"}</div>`;
+  const monthLabel = formatMonth(month);
+  return `<div style="max-width:760px;margin:0 auto;padding:28px 20px 12px;background:#fbf7ef;color:#2c2a27;font-family:'Apple SD Gothic Neo','Noto Sans KR',Arial,sans-serif;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere">
+  <div style="padding:0 0 18px;border-bottom:2px solid #2c2a27;text-align:center">
+    <h1 style="margin:0;font-size:1.8em;line-height:1.35"><span style="font-size:.5em;font-weight:normal;letter-spacing:.12em;color:#8e735b">지관서가 전해주는</span> 동네 책방 ${monthLabel ? `${monthLabel} ` : ""}소식</h1>
+  </div>
+  ${blocks || '<p style="margin:24px 0">포함된 소식이 없습니다.</p>'}
+</div>`;
 }
