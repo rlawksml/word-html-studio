@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
-import test from "node:test";
+import test, { after } from "node:test";
+import { installCloudflareTracingFixture } from "./cloudflare-tracing-fixture.mjs";
+import { assertCanonicalUrl } from "./fixtures/metadata-assertions.mjs";
+
+const tracingFixture = installCloudflareTracingFixture(new URL("../dist/server/", import.meta.url));
+after(() => tracingFixture.deregister());
 
 const applicationSourceFiles = [
   "../hooks/use-studio-controller.ts",
@@ -9,10 +14,13 @@ const applicationSourceFiles = [
   "../hooks/use-workspace-persistence.ts",
   "../hooks/use-editing-presence.ts",
   "../lib/html-generators.ts",
+  "../lib/news-zip-package.ts",
   "../lib/improvement-export.ts",
   "../lib/improvement-types.ts",
   "../lib/improvements-client.ts",
   "../lib/workspace-client.ts",
+  "../lib/submission-completion.ts",
+  "../lib/submission-url-validation.ts",
   "../lib/workspace-formatters.ts",
   "../components/atoms/BrandIdentity.tsx",
   "../components/atoms/BrandButton.tsx",
@@ -57,6 +65,11 @@ async function render(path = "/") {
 }
 
 test("renders the public bookstore news calendar", async () => {
+  const currentKoreanMonth = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "long",
+  }).format(new Date());
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
@@ -71,7 +84,7 @@ test("renders the public bookstore news calendar", async () => {
   assert.match(html, /href="\/help"/);
   assert.match(html, />도움말<\/a>/);
   assert.doesNotMatch(html, /작업자 접속/);
-  assert.match(html, /2026년 7월/);
+  assert.match(html, new RegExp(currentKoreanMonth));
   assert.match(html, /aria-label="이전 달"/);
   assert.match(html, /aria-label="다음 달"/);
   assert.match(html, /aria-label="책방 색상 안내"/);
@@ -180,7 +193,7 @@ test("ships accessible discovery controls and compact public cards", async () =>
   assert.match(source, /public-event-list/);
   assert.match(source, /role="tooltip"/);
   assert.match(source, /calendar-markers/);
-  assert.match(source, /\.filter\(\(news\) => news\.title\.trim\(\)\)/);
+  assert.match(source, /news\.title\.trim\(\) && newsVisibleInMonth/);
   assert.match(source, /title="메인 페이지로 이동"/);
   assert.doesNotMatch(source, /<button className="brand" onClick=\{onClick\} aria-label=/);
 });
@@ -199,7 +212,7 @@ test("publishes complete SEO metadata, discovery routes, and a social preview", 
   ]);
 
   const home = await homeResponse.text();
-  assert.match(home, /rel="canonical" href="https:\/\/bookstore-news-studio\.rlawksml\.chatgpt\.site\/"/);
+  assertCanonicalUrl(home, "https://bookstore-news-studio.rlawksml.chatgpt.site/");
   assert.match(home, /property="og:title" content="지관서가 동네책방 소식"/);
   assert.match(home, /property="og:image" content="https:\/\/bookstore-news-studio\.rlawksml\.chatgpt\.site\/og-bookstore-news\.png"/);
   assert.match(home, /name="twitter:card" content="summary_large_image"/);
@@ -208,7 +221,7 @@ test("publishes complete SEO metadata, discovery routes, and a social preview", 
   assert.match(home, /CollectionPage/);
 
   const help = await helpResponse.text();
-  assert.match(help, /rel="canonical" href="https:\/\/bookstore-news-studio\.rlawksml\.chatgpt\.site\/help"/);
+  assertCanonicalUrl(help, "https://bookstore-news-studio.rlawksml.chatgpt.site/help");
   const improvements = await improvementsResponse.text();
   assert.match(improvements, /name="robots" content="noindex, nofollow"/);
 
@@ -225,8 +238,10 @@ test("publishes complete SEO metadata, discovery routes, and a social preview", 
 });
 
 test("keeps passcodes in server environment variables and uses a tab-scoped worker session", async () => {
-  const [source, sessionRoute, sessionLibrary, serverLibrary] = await Promise.all([
+  const [source, controller, appHeader, sessionRoute, sessionLibrary, serverLibrary] = await Promise.all([
     readApplicationSource(),
+    readFile(new URL("../hooks/use-studio-controller.ts", import.meta.url), "utf8"),
+    readFile(new URL("../components/molecules/AppHeader.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/api/session/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../lib/workspace-session.ts", import.meta.url), "utf8"),
     readFile(new URL("../lib/supabase-server.ts", import.meta.url), "utf8"),
@@ -269,7 +284,18 @@ test("keeps passcodes in server environment variables and uses a tab-scoped work
   assert.match(source, /forgetSubmissionDraft\(snapshot\)/);
   assert.match(source, /<BrandButton onClick=\{returnToVisitor\} \/>/);
   assert.match(source, /aria-label="동네책방 소식 홈"/);
-  assert.match(source, /<button onClick=\{returnToVisitor\}>로그아웃<\/button>/);
+  assert.match(appHeader, /requestWorkerAccess\("input"\)/);
+  assert.match(appHeader, /requestWorkerAccess\("html"\)/);
+  assert.match(appHeader, /onClick=\{\(\) => void logout\(\)\}/);
+  assert.match(appHeader, /aria-busy=\{pendingAction === "logout"\}/);
+  const returnToVisitorBody = controller.match(/const returnToVisitor = \(\) => \{([\s\S]*?)\n  \};/)?.[1] || "";
+  const logoutBody = controller.match(/const logout = async \(\) => \{([\s\S]*?)\n  \};/)?.[1] || "";
+  assert.doesNotMatch(returnToVisitorBody, /DELETE|removeItem/);
+  assert.match(returnToVisitorBody, /resetVisitorPage\(\)/);
+  assert.match(logoutBody, /method: "DELETE"/);
+  assert.match(logoutBody, /removeItem\("bookstore-news-role"\)/);
+  assert.match(controller, /setLeaveTarget\(element\.closest\("\.worker-nav"\) \? "logout" : "visitor"\)/);
+  assert.match(controller, /session\?\.role === targetRole/);
   assert.match(source, /← 뒤로가기/);
   assert.doesNotMatch(source, /장의 사진 업로드|월별 현황 메시지 복사|completion-modal|재게시를 알려주세요|setCompletion/);
 });
@@ -394,7 +420,8 @@ test("uses record-scoped Supabase writes with private originals and public mobil
   assert.doesNotMatch(workspaceRoute, /export async function (PUT|POST)/);
   assert.match(workspaceRoute, /readWorkerSession/);
   assert.match(bookstoreRoute, /\.eq\("updated_at", bookstore\.updatedAt\)/);
-  assert.match(submissionRoute, /\.eq\("updated_at", submission\.updatedAt\)/);
+  assert.match(submissionRoute, /p_expected_updated_at: existing \? submission\.updatedAt : null/);
+  assert.match(submissionRoute, /save_submission_with_schedule_ranges/);
   assert.match(bookstoreRoute, /WORKSPACE_CONFLICT/);
   assert.match(submissionRoute, /WORKSPACE_CONFLICT/);
   assert.match(persistenceHook, /operationRef/);
@@ -413,11 +440,12 @@ test("uses record-scoped Supabase writes with private originals and public mobil
   assert.doesNotMatch(imageRoute, /`\$\{uniqueId\}-\$\{originalName\}`/);
   assert.doesNotMatch(imageRoute, /\uAC00-\uD7A3/);
   assert.match(imageRoute, /validStoragePath/);
-  assert.match(imageRoute, /body\.images\.length > 500/);
+  assert.match(imageRoute, /respondToDeferredImageCleanup\(request, readWorkerSession/);
   assert.doesNotMatch(imageRoute, /request\.formData\(\)/);
   assert.match(pageSource, /uploadFileToSignedUrl\(reservation\.uploads\.originalUrl, file, "300"\)/);
   assert.match(pageSource, /await saveSubmissionChange/);
-  assert.match(pageSource, /await deleteStoredImages\(reserved\)/);
+  assert.doesNotMatch(pageSource, /pendingImageDeletesRef|await deleteStoredImages\(reserved\)/);
+  assert.match(pageSource, /attachUploadedImages\(submission/);
   assert.match(imageRoute, /원본 사진 다운로드 권한/);
   assert.match(imageRoute, /원본 사진을 찾지 못했습니다/);
   assert.match(migration, /alter table public\.bookstores/);
@@ -453,23 +481,32 @@ test("keeps the route and global stylesheet as thin Atomic Design composition po
 });
 
 test("saves the exact latest draft before leaving and limits sorting to drag handles", async () => {
-  const [controller, persistence, editor, editorCard, draftRecovery, inputStyles] = await Promise.all([
+  const [controller, persistence, editor, editorCard, draftRecovery, completion, inputStyles] = await Promise.all([
     readFile(new URL("../hooks/use-studio-controller.ts", import.meta.url), "utf8"),
     readFile(new URL("../hooks/use-workspace-persistence.ts", import.meta.url), "utf8"),
     readFile(new URL("../components/organisms/NewsEditorWorkspace.tsx", import.meta.url), "utf8"),
     readFile(new URL("../components/molecules/NewsEditorCard.tsx", import.meta.url), "utf8"),
     readFile(new URL("../lib/submission-draft.ts", import.meta.url), "utf8"),
+    readFile(new URL("../lib/submission-completion.ts", import.meta.url), "utf8"),
     readFile(new URL("../styles/input.css", import.meta.url), "utf8"),
   ]);
 
   assert.match(controller, /submissionsRef\.current = next/);
   assert.match(controller, /await saveSubmissionSnapshot\(snapshot\)/);
-  assert.match(controller, /await saveSubmissionSnapshot\(completed\)/);
+  assert.match(controller, /buildCompletedSubmission\(submissionsRef\.current/);
+  assert.match(controller, /const saved = await saveSubmissionSnapshot\(completed\)/);
+  assert.match(controller, /assertSubmissionContentMatches\(completed, saved\)/);
+  assert.match(controller, /textCompositionActiveRef\.current/);
   assert.match(controller, /rememberSubmissionDraft\(currentSubmission\)/);
   assert.match(controller, /recoverSubmissionDraft\(base\)/);
   assert.match(editor, /onClick=\{requestEditorLeave\}/);
   assert.match(persistence, /const saveSubmissionSnapshot/);
   assert.match(draftRecovery, /sessionStorage/);
+  assert.match(completion, /SubmissionContentMismatchError/);
+  assert.match(editor, /onCompositionStartCapture=\{beginTextComposition\}/);
+  assert.match(editor, /onCompositionEndCapture=\{endTextComposition\}/);
+  assert.match(editor, /onPointerDown/);
+  assert.match(editor, /active\.blur\(\)/);
 
   assert.doesNotMatch(editorCard, /<article className="news-editor-card" draggable/);
   assert.match(editorCard, /className="drag-handle"\s+draggable/);

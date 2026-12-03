@@ -1,10 +1,12 @@
 # 운영 테스트 가이드
 
-테스트 주소: `https://bookstore-news-studio.rlawksml.chatgpt.site/`
+테스트 주소: `https://bookstore-news-studio-v11.rlawksml.workers.dev/` (현재 운영 v1.1. 옛 v1.0 Sites 주소 `bookstore-news-studio.rlawksml.chatgpt.site`는 소유자 전용 비공개이며 운영 대상이 아니다. 2026-12-01 확인)
 
 실제 운영 데이터에 영향을 줄 수 있으므로 테스트 소식에는 `[테스트]`를 붙이고, 가능하면 다음 발행 월의 실제로 사용할 책방에서 검증한 뒤 올바른 내용으로 정리합니다. 입력자와 HTML 편집자를 동시에 확인할 때는 같은 브라우저의 일반 탭 두 개 대신 서로 다른 브라우저나 일반 창·시크릿 창을 사용합니다.
 
 세부 TC ID, 우선순위, 사전조건, 기대 결과와 실행 기록은 [테스트 케이스](TEST_CASES.md)를 기준으로 관리합니다. 이 문서는 실제 운영자가 순서대로 따라 하는 간단한 점검 가이드입니다.
+
+v1.1 배포 전 실제 사용자가 순서대로 확인할 체크리스트는 [v1.1 사용자 검증 시나리오](V1_1_USER_UAT.md)를 사용합니다. 이 시나리오는 Production이 아닌 분리된 Staging에서만 실행합니다.
 
 ## 준비
 

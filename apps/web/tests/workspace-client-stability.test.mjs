@@ -3,9 +3,11 @@ import test from "node:test";
 import {
   normalizeImageFile,
   persistBookstore,
+  persistSubmission,
   StorageUploadError,
   uploadFileToSignedUrl,
   WorkspaceConflictError,
+  WorkspaceRequestError,
 } from "../lib/workspace-client.ts";
 import {
   forgetSubmissionDraft,
@@ -13,6 +15,7 @@ import {
   rememberSubmissionDraft,
 } from "../lib/submission-draft.ts";
 import {
+  reconcilePersistedSubmission,
   rebaseSubmissionSnapshot,
   restoreSubmissionFromBaseline,
 } from "../lib/workspace-persistence.ts";
@@ -132,6 +135,29 @@ test("keeps a real concurrent edit as a conflict instead of overwriting it", asy
   }
 });
 
+test("preserves a structured URL validation error from the Submission API", async () => {
+  const restoreWindow = installBrowserStub();
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({
+    error: "소식 5 → 관련 링크 2에 올바른 주소를 입력해 주세요.",
+    message: "소식 5 → 관련 링크 2에 올바른 주소를 입력해 주세요.",
+    code: "INVALID_URL",
+    fieldPath: "news.4.links.1.url",
+  }, { status: 400 });
+
+  try {
+    await assert.rejects(
+      () => persistSubmission(submission()),
+      (error) => error instanceof WorkspaceRequestError
+        && error.code === "INVALID_URL"
+        && error.fieldPath === "news.4.links.1.url",
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreWindow();
+  }
+});
+
 test("recognizes HEIC files with an empty Windows MIME type", () => {
   const file = new File([new Uint8Array([0, 1, 2])], "IMG_0200.HEIC", { type: "" });
   const normalized = normalizeImageFile(file);
@@ -240,6 +266,57 @@ test("restores the last server baseline or removes a never-saved draft when leav
     restoreSubmissionFromBaseline([changed], changed.id),
     [],
   );
+});
+
+test("adopts the normalized server submission when no newer local edit exists", () => {
+  const requested = submission({
+    updatedAt: "2026-07-27T01:00:00.000Z",
+    news: [{
+      ...submission().news[0],
+      images: [{
+        id: 999,
+        name: "poster.jpg",
+        originalPath: "originals/2026-07/123/789/poster.jpg",
+        previewPath: "previews/2026-07/123/789/poster.jpg",
+        originalUrl: "",
+        url: "blob:temporary-preview",
+        caption: "포스터",
+      }],
+    }],
+  });
+  const saved = {
+    ...requested,
+    updatedAt: "2026-07-27T01:00:01.000Z",
+    news: requested.news.map((news) => ({
+      ...news,
+      images: news.images.map((image) => ({
+        ...image,
+        url: "https://storage.example.test/public/poster.jpg",
+      })),
+    })),
+  };
+
+  assert.deepEqual(reconcilePersistedSubmission(requested, saved, requested), saved);
+});
+
+test("preserves a newer local edit while adopting the saved server version", () => {
+  const requested = submission({
+    updatedAt: "2026-07-27T01:00:00.000Z",
+    news: [{ ...submission().news[0], title: "저장 요청 내용" }],
+  });
+  const saved = {
+    ...requested,
+    updatedAt: "2026-07-27T01:00:01.000Z",
+  };
+  const editedWhileSaving = {
+    ...requested,
+    news: [{ ...requested.news[0], title: "요청 중 새로 입력한 내용" }],
+  };
+  const reconciled = reconcilePersistedSubmission(requested, saved, editedWhileSaving);
+
+  assert.equal(reconciled.updatedAt, saved.updatedAt);
+  assert.equal(reconciled.news[0].title, "요청 중 새로 입력한 내용");
+  assert.notDeepEqual(reconciled, saved);
 });
 
 test("retries only the Supabase future-JWT clock-skew error", async () => {
