@@ -1,4 +1,4 @@
-# 현재 상태와 작업 재개 — 2026-12-03 KST (v1.3 후보)
+# 현재 상태와 작업 재개 — 2026-12-03 KST
 
 다른 컴퓨터·AI 환경에서는 AGENTS.md → 이 문서 → docs/CROSS_ENVIRONMENT.md → docs/RELEASE_FLOW.md → TODO.md 순서로 읽고, 원격 브랜치·PR 상태를 다시 확인한다.
 
@@ -6,9 +6,9 @@
 
 | 환경 | 버전 | 소스 | 배포 대상 |
 |---|---|---|---|
-| 운영 | `1.2.0` | main `4a7eaec` (2026-12-03 배포, `/api/version` 확인) | `bookstore-news-studio-v11` Worker 버전 `35d0ec2a`, 운영 Supabase. 롤백 대상 `36bdb84e`(v1.1 `2bf2166`) |
-| develop | `1.3.0` 후보 | 최신 원격 확인 | 스테이징 Worker `bookstore-news-studio-staging`는 아직 v1.2 코드(`5e2753e5`). 스테이징 Supabase `kriyjyyudngtibrtkylf`(무료 플랜 비활성 일시정지 주의) |
-| main | `1.2.0` | `4a7eaec` (릴리스 PR #115, merge commit) | develop `68fca1b`와 같은 트리 |
+| 운영 | `1.3.0` | main `0031b4e` (2026-12-03 18시대 배포, `/api/version` 확인) | `bookstore-news-studio-v11` Worker 버전 `793ed7b0`, 운영 Supabase. 롤백 대상 `35d0ec2a`(v1.2.0 `4a7eaec`) |
+| develop | `1.3.0` + 이후 문서 | 최신 원격 확인 | 스테이징 Worker `bookstore-news-studio-staging`는 v1.2 코드(`5e2753e5`). v1.3 화면 확인은 로컬 앱 + 스테이징 Supabase로 했다 |
+| main | `1.3.0` | `0031b4e` (릴리스 PR #127, merge commit) | develop과 같은 트리 |
 
 - 저장소: https://github.com/rlawksml/word-html-studio (PUBLIC). 새 저장소를 만들지 않고 기존 이력을 유지한다.
 - 별도 staging-workspace에는 다른 작업의 미커밋 파일이 남아 있다. 그 폴더의 전체 변경이 GitHub에 있다고 가정하지 않는다.
@@ -72,5 +72,5 @@
 1. **v1.2.0 운영 반영 완료 (2026-12-03)**: 앱 화면 A1~A10 확인(#116, A5는 기대값 정정) → 릴리스 PR #115 병합(`4a7eaec`) → Mac 로컬 읽기 전용 백업(10:57 KST, 검증 PASS, GitHub 미보관) → `bookstore-news-studio-v11` 버전 `35d0ec2a` 배포. 운영 홈 200·콘솔 오류 0, `/api/version` 1.2.0·`4a7eaec`·compatible:true. 이슈 #97~#100 닫음. 장애 시 `wrangler rollback 36bdb84e`(Worker만).
 2. **운영 배포 설정**: 운영용 wrangler 설정은 저장소에 없고 배포 AI가 Mac 임시 폴더에 복원해 썼다. 다음 배포 전 비밀값 없는 운영 설정을 저장소에 둘지 결정한다.
 3. **스테이징 Supabase**: 무료 플랜 비활성 일시정지로 2026-12-02 재가동했다. 스테이징에 QA 책방 `QA-v12-…`와 합성 사진 2장이 남아 있다(정리 금지 조건으로 보존).
-4. **v1.3.0 후보 (2026-12-03)**: develop에 #110 들여쓰기·연속 공백 보존(#118), #119 작업파일 ZIP의 HTML 사진 표시(#120), #111 통합본 목차 매거진형 + 날짜 강조(#121, 사용자 시안 선택), #112 방문자 소식 수 구성 표시(#122, 작성 중 소식 노출은 의도대로 유지)를 병합했다. 제품 버전 1.3.0. 남은 순서: 앱 화면 확인 `docs/test-reports/2026-12-03-v1.3-app-screen-checklist.md`(B1~B11) → 릴리스 PR → 운영 배포(v1.2와 같은 절차, 롤백 대상은 v1.2 `35d0ec2a`). #109는 v11에서 정상 확인 후 닫았다. 옛 v1.0 Sites를 비공개 유지할지 종료할지 결정한다.
+4. **v1.3.0 운영 반영 완료 (2026-12-03)**: #110(#118)·#119(#120)·#111(#121, #125)·#112(#122). 앱 화면 B1~B11 10 PASS(B9 수정 후 재검증), B4 SKIPPED. 배포 전 Mac 로컬 백업 18:38 KST 검증 PASS. 운영 12월 방문자 화면에서 `12월호 0 · 다른 달 소식 중 12월 일정 6` 표시 확인. #111·#112·#119 닫음. #110은 실제 게시용 외부 편집기 확인 전까지 열어 둔다. 옛 v1.0 Sites를 비공개 유지할지 종료할지 결정한다.
 5. **남은 이슈**: #69 Supabase 무료 플랜 자동 일시정지 방지(PR #70은 9월 버전, 재검토 필요), #91 발행 월 빈값 달력 오류(화면 재현 필요), #88 사진 저장 응답 유실 시 임시 파일 정리 조사, PR #84 Python Playwright E2E 제안.
