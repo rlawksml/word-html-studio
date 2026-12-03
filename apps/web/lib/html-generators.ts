@@ -102,10 +102,12 @@ export function digestHtml(submissions: Submission[], bookstores: Bookstore[], f
   const blocks = included.map((submission) => {
     const bookstore = bookstores.find((item) => item.id === submission.bookstoreId);
     if (!bookstore) return "";
-    const items = submission.news.filter((news) => news.includeInDigest).map((news) => {
+    const items = submission.news.filter((news) => news.includeInDigest).map((news, index) => {
       const schedule = formatNewsSchedule(news, submission.month);
       const excerpt = digestExcerpt(news.description || "");
-      return `<div style="margin:18px 0 0">
+      // 같은 책방의 소식끼리는 두 번째 소식부터 점선으로 나눕니다.
+      const divider = index ? "padding:16px 0 0;border-top:1px dashed #e2d6c2;" : "";
+      return `<div style="margin:18px 0 0;${divider}">
       <h3 style="margin:0;font-family:${SERIF};font-size:1.15em;font-weight:700;line-height:1.5;color:#1f1d1a"><span aria-hidden="true">${digestEmoji(news.title, news.description || "")}</span> ${escapeHtml(news.title)}</h3>${schedule ? `
       <p style="margin:4px 0 0;font-size:.92em;color:#7a5f45"><strong>일정</strong> ${escapeHtml(schedule.replace(/\s+/g, " "))}</p>` : ""}${excerpt ? `
       <p style="margin:6px 0 0;color:#3d3a35">${escapeHtml(excerpt)}</p>` : ""}
@@ -113,7 +115,7 @@ export function digestHtml(submissions: Submission[], bookstores: Bookstore[], f
     }).join("\n    ");
     // 책방 이름 바로 아래에 주소를 한 줄로 둡니다. 주소가 없으면 지역을 씁니다.
     const location = (bookstore.address || bookstore.region || "").replace(/\s+/g, " ").trim();
-    return items ? `<section style="margin:0;padding:24px 0 26px;border-top:1px solid #ece4d6">
+    return items ? `<section style="margin:0;padding:24px 0 26px;border-top:1px solid #cdbfa6">
     <h2 style="margin:0;font-family:${SERIF};font-size:1.35em;font-weight:700;line-height:1.35;color:#1f1d1a">${escapeHtml(bookstore.name)}</h2>${location ? `
     <p style="margin:2px 0 0;font-size:.88em;color:#7a5f45">${escapeHtml(location)}</p>` : ""}
     ${items}
