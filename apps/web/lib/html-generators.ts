@@ -131,7 +131,7 @@ export function digestHtml(submissions: Submission[], bookstores: Bookstore[], f
   const issue = /^\d{4}-\d{2}$/.test(month) ? `<p style="margin:0;font-size:.8em;letter-spacing:.2em;color:#7a5f45">JIGWANSEOGA · ${month.replace("-", ".")}</p>\n  ` : "";
   const contents = sections.length ? `<p style="margin:18px 0 0;padding:12px 0;border-top:1px solid #1f1d1a;border-bottom:1px solid #1f1d1a;font-size:.92em">이번 호의 책방 · ${sections.map((section) => escapeHtml(section.name)).join(" · ")}</p>` : "";
   return `<div style="max-width:760px;margin:0 auto;padding:34px 22px 16px;background:#ffffff;color:#1f1d1a;font-family:${SANS};line-height:1.75;word-break:keep-all;overflow-wrap:anywhere">
-  ${issue}<h1 style="margin:6px 0 0;font-family:${SERIF};font-size:1.7em;font-weight:700;line-height:1.35;color:#1f1d1a"><span style="display:block;font-family:${SANS};font-size:.48em;font-weight:normal;letter-spacing:.06em;color:#7a5f45">지관서가가 전해주는</span>동네책방 ${formatMonth(month) ? `${formatMonth(month)} ` : ""}소식</h1>
+  ${issue}<h1 style="margin:6px 0 0;font-family:${SERIF};font-size:1.45em;font-size:clamp(1.2em, 6.2vw, 1.7em);font-weight:700;line-height:1.35;color:#1f1d1a"><span style="display:block;font-family:${SANS};font-size:.75rem;font-weight:normal;letter-spacing:.06em;color:#7a5f45">지관서가가 전해주는</span>동네책방 ${formatMonth(month) ? `${formatMonth(month)} ` : ""}소식</h1>
   ${contents}
   ${sections.map((section) => section.html).join("\n  ") || '<p style="margin:24px 0">포함된 소식이 없습니다.</p>'}
   <p style="margin:30px 0 0;padding:14px 0 0;border-top:1px solid #e6dccb;font-size:.8em;color:#7a5f45;text-align:center">지관서가 · 동네책방 소식</p>

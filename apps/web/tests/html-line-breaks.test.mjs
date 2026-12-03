@@ -120,6 +120,8 @@ test("HTML-DIGEST-01 newsletter layout keeps order, hierarchy, optional date and
   assert.equal((html.match(/<h1 /g) || []).length, 1);
   assert.match(html, /<h1[^>]*><span style="display:block;[^"]*">지관서가가 전해주는<\/span>동네책방 2026년 12월 소식<\/h1>/);
   assert.match(html, /<h1 style="[^"]*Noto Serif KR/, "serif headings");
+  // B9: the title shrinks with the viewport so "동네책방 YYYY년 M월 소식" stays one line on phones; editors without clamp() keep a phone-safe fallback.
+  assert.match(html, /<h1 style="[^"]*font-size:1\.45em;font-size:clamp\(1\.2em, 6\.2vw, 1\.7em\)/);
   assert.equal((html.match(/<h2 /g) || []).length, 2);
   assert.equal((html.match(/<h3 /g) || []).length, 3);
   // Within one bookstore, every news item after the first is separated by a dashed line.
