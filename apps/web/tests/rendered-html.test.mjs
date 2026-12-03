@@ -346,7 +346,9 @@ test("supports Word-like optional fields, detail views, and photo ordering", asy
   assert.match(source, /moveImage/);
   assert.match(source, /PublicNewsDetail/);
   assert.match(source, /public-detail-photos/);
-  assert.match(source, /news\.includeInDigest\)\.map\(\(news\) => `<li[^`]+\$\{escapeHtml\(news\.title\)\}<\/li>`/);
+  // #111: each included news item is an h3 title in the newsletter digest.
+  assert.match(source, /news\.includeInDigest\)\.map\(\(news\) => \{/);
+  assert.match(source, /<h3 [^>]*>\$\{escapeHtml\(news\.title\)\}<\/h3>/);
   assert.doesNotMatch(source, /news\.description\.slice\(0, 80\)/);
 });
 

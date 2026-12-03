@@ -93,10 +93,9 @@ export function digestHtml(submissions: Submission[], bookstores: Bookstore[], f
   </section>` : "";
   }).filter(Boolean).join("\n  ");
   const month = included[0]?.month || fallbackMonth;
-  const monthLabel = formatMonth(month);
   return `<div style="max-width:760px;margin:0 auto;padding:28px 20px 12px;background:#fbf7ef;color:#2c2a27;font-family:'Apple SD Gothic Neo','Noto Sans KR',Arial,sans-serif;line-height:1.7;word-break:keep-all;overflow-wrap:anywhere">
   <div style="padding:0 0 18px;border-bottom:2px solid #2c2a27;text-align:center">
-    <h1 style="margin:0;font-size:1.8em;line-height:1.35"><span style="font-size:.5em;font-weight:normal;letter-spacing:.12em;color:#8e735b">지관서가 전해주는</span> 동네 책방 ${monthLabel ? `${monthLabel} ` : ""}소식</h1>
+    <h1 style="margin:0;font-size:1.8em;line-height:1.35"><span style="font-size:.5em;font-weight:normal;letter-spacing:.12em;color:#8e735b">지관서가 전해주는</span> 동네 책방 ${formatMonth(month) ? `${formatMonth(month)} ` : ""}소식</h1>
   </div>
   ${blocks || '<p style="margin:24px 0">포함된 소식이 없습니다.</p>'}
 </div>`;
