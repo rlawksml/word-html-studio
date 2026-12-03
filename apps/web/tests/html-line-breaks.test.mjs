@@ -124,7 +124,11 @@ test("HTML-DIGEST-01 newsletter layout keeps order, hierarchy, optional date and
   assert.equal((html.match(/<h3 /g) || []).length, 3);
   // Within one bookstore, every news item after the first is separated by a dashed line.
   assert.equal((html.match(/border-top:1px dashed/g) || []).length, 1);
-  assert.ok(html.slice(html.indexOf("둘째 &lt;책방&gt;</h2>"), html.indexOf("긴 소개")).includes('<div style="margin:18px 0 0;">'));
+  assert.ok(html.slice(html.indexOf("둘째 &lt;책방&gt;</h2>"), html.indexOf("긴 소개")).includes('<div style="margin:14px 0 0;"><table'), "first item has no divider");
+  // Magazine layout: a contents line in bookstore order and one running number per news item.
+  assert.ok(html.includes(">이번 호의 책방 · 둘째 &lt;책방&gt; · 첫째 책방</p>"));
+  assert.deepEqual([...html.matchAll(/color:#c9a97f">(\d+)</g)].map((match) => match[1]), ["01", "02", "03"]);
+  assert.ok(html.includes(">JIGWANSEOGA · 2026.12</p>"));
   // The address sits on one line right under the bookstore name; region is the fallback.
   assert.ok(html.includes(">둘째 &lt;책방&gt;</h2>\n    <p style=\"margin:2px 0 0;font-size:.88em;color:#7a5f45\">강원 강릉시 교동 1-2 2층</p>"));
   assert.ok(html.includes('<span aria-hidden="true">📚</span> 긴 소개</h3>'), "default emoji");
@@ -132,9 +136,9 @@ test("HTML-DIGEST-01 newsletter layout keeps order, hierarchy, optional date and
   // 80 code points then an ellipsis; the emoji is not split, newlines collapse to spaces.
   assert.ok(html.includes(`>${"가".repeat(79)}📚…</p>`));
   assert.ok(html.includes(">들여쓴 소개</p>"));
-  assert.ok(html.includes("<strong>일정</strong> 12월 27일, 2027년 1월 3일</p>"));
-  const noDate = html.slice(html.indexOf(">날짜 없음</h3>"), html.indexOf("첫째 책방"));
-  assert.ok(!noDate.includes("일정") && !noDate.includes("<p"), "no empty date or excerpt paragraphs");
+  assert.ok(html.includes(">📅 12월 27일, 2027년 1월 3일</span>"), "dates are emphasized as a chip");
+  const noDate = html.slice(html.indexOf(">날짜 없음</h3>"), html.indexOf("첫째 책방</h2>"));
+  assert.ok(!noDate.includes("📅") && !noDate.includes("<p"), "no empty date or excerpt paragraphs");
   assert.ok(!html.includes("<br>") && !/width:\s*\d{3,}px(?!;margin)/.test(html.replace("max-width:760px", "")), "no fixed widths that force horizontal scroll");
   assert.match(digestHtml([], [], "2026-12"), /포함된 소식이 없습니다/);
 });
