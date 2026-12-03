@@ -111,5 +111,5 @@ test("SCHEDULE-YEAR-02 잘못된 월은 NaN 없이 빈 월 표기로 처리한�
   assert.equal(formatMonth("2027-01"), "2027년 1월");
   for (const month of ["", "2026", "2026-1", "abcd-ef"]) assert.equal(formatMonth(month), "");
   const html = await readFile(new URL("../lib/html-generators.ts", import.meta.url), "utf8");
-  assert.match(html, /동네 책방 \$\{formatMonth\(month\) \? `\$\{formatMonth\(month\)\} ` : ""\}소식/);
+  assert.match(html, /동네책방 \$\{formatMonth\(month\) \? `\$\{formatMonth\(month\)\} ` : ""\}소식/);
 });

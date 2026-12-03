@@ -144,7 +144,7 @@ await runIsolatedFixture(import.meta.url, async () => {
     await openDigest();
     await tc("DIGEST-01", async () => {
       assert.equal(await cards.count(), 2, "only two current completed bookstores are selectable");
-      assert.equal(await preview.locator("h1").innerText(), `지관서가 전해주는 동네 책방 ${month.slice(0, 4)}년 ${Number(month.slice(5))}월 소식`, "digest heading must use selected month");
+      assert.equal(await preview.locator("h1").innerText(), `지관서가가 전해주는\n동네책방 ${month.slice(0, 4)}년 ${Number(month.slice(5))}월 소식`, "digest heading must use selected month");
       assert.deepEqual(await preview.locator("li").allTextContents(), titles, "digest includes selected titles, not descriptions");
       const headings = await preview.locator("section h2").allTextContents();
       assert.deepEqual(headings, bookstores.slice(0, 2).map((item) => `${item.name} (${item.region})`), "bookstore and region must remain literal heading text");
