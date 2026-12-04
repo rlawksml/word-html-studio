@@ -148,7 +148,7 @@ test("이전 백업은 기존 테이블만, 새 백업은 호환 테이블까지
 test("migration manifest와 스키마 기반 migration이 일치한다", async () => {
   const result = await validateMigrationDirectory(new URL("../supabase/migrations/", import.meta.url));
   assert.equal(result.status, "PASS", result.failures.join("\n"));
-  assert.equal(APP_PRODUCT_VERSION, "1.3.0");
+  assert.equal(APP_PRODUCT_VERSION, "1.3.1");
   assert.equal(APP_SCHEMA_VERSION, 202609070002);
 
   const migration = await readFile(
