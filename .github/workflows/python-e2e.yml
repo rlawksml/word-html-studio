@@ -21,7 +21,8 @@ concurrency:
 jobs:
   python-e2e:
     name: Python Playwright mock smoke
-    runs-on: ubuntu-latest
+    # requirements.txt의 playwright 1.51은 ubuntu 26.04용 Chromium을 지원하지 않아 24.04로 고정한다.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       E2E_BASE_URL: http://127.0.0.1:4173
