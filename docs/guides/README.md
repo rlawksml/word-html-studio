@@ -42,3 +42,5 @@ python3 scripts/generate_user_guide_pdf.py
 - 필수 항목이 `소식 제목`, `상세 내용` 두 가지로 안내되는지 확인
 - 실제 버튼 이름과 가이드 문구가 일치하는지 확인
 - PDF를 PNG로 렌더링해 글자 잘림, 겹침, 깨진 한글이 없는지 확인
+
+- [Python Playwright E2E 발표·학습 가이드](python-playwright-e2e-guide.html) — 입문 개념, 안전장치, 실행 시연, 결과 해석과 발표 대본

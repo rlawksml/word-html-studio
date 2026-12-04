@@ -1,0 +1,64 @@
+name: Python E2E (mock)
+
+# 로컬 앱 + 브라우저 API mock으로 화면 흐름을 확인한다(PR #84 기초 구성 도입).
+# 운영·스테이징 접속, DB·Storage, 실제 암호를 쓰지 않는다. CI에는 .env.local이 없다.
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "apps/web/**"
+      - "e2e/python/**"
+      - ".github/workflows/python-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-e2e:
+    name: Python Playwright mock smoke
+    # requirements.txt의 playwright 1.51은 ubuntu 26.04용 Chromium을 지원하지 않아 24.04로 고정한다.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      E2E_BASE_URL: http://127.0.0.1:4173
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: e2e/python/requirements.txt
+      - name: Install app
+        working-directory: apps/web
+        run: npm ci
+      - name: Install Python E2E
+        working-directory: e2e/python
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Start local app on loopback
+        working-directory: apps/web
+        run: |
+          test ! -f .env.local
+          nohup npm run dev -- --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/app.log" 2>&1 &
+          for i in $(seq 1 90); do
+            if curl --silent --output /dev/null "$E2E_BASE_URL"; then echo "app ready"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::local app did not start"; tail -50 "$RUNNER_TEMP/app.log"; exit 1
+      - name: Run pytest
+        working-directory: e2e/python
+        run: python -m pytest -q
+      - name: App log on failure
+        if: failure()
+        run: tail -80 "$RUNNER_TEMP/app.log" || true
