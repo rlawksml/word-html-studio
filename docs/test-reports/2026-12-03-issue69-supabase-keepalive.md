@@ -29,3 +29,8 @@ GitHub 저장소 Settings → Secrets and variables → Actions → New reposito
 | KEEPALIVE-01~04 | 로컬 4/4 PASS |
 | 전체 CI | GitHub Actions `verify` |
 | 병합 후 수동 실행(workflow_dispatch) | 사용자 또는 병합 후 확인 |
+
+## 운영 확인과 후속 (2026-12-04)
+
+- main 병합(v1.3.1) 후 수동 실행: 운영 HTTP 200, 스테이징 HTTP 401. 첫 예약 실행은 17:17 슬롯이 지나도 아직 기록이 없었다(GitHub 예약 실행 지연).
+- 401은 키가 게이트웨이에서 거절된 것인지, 테이블 권한(42501)으로 DB까지 도달한 것인지 구분되지 않는다. 실패 응답의 오류 코드만 읽어(데이터·본문은 출력하지 않음) 42501이면 DB 도달, 그 밖은 키 확인 경고를 내도록 바꿨다.
