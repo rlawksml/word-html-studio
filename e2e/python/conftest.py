@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from playwright.sync_api import Page, Route
@@ -62,6 +62,12 @@ def app_page(page: Page, safe_base_url: str, mock_workspace: dict) -> Page:
         path = request.url.split("?", 1)[0]
         if path.endswith("/api/workspace") and request.method == "GET":
             route.fulfill(status=200, content_type="application/json", body=json.dumps(mock_workspace))
+            return
+        if path.endswith("/api/digest-order") and request.method == "GET":
+            # 통합본 순서(#86)는 저장된 순서가 없는 빈 상태로만 응답합니다. 저장(PUT)은 mock하지 않아 상태 변경으로 잡힙니다.
+            month = parse_qs(urlsplit(request.url).query).get("month", [""])[0]
+            order = {"month": month, "submissionIds": [], "revision": 0, "updatedAt": ""}
+            route.fulfill(status=200, content_type="application/json", body=json.dumps({"available": True, "order": order}))
             return
         if path.endswith("/api/session") and request.method == "POST":
             # 입력한 문자열을 서버로 보내지 않고 로그인 성공 모양만 흉내 냅니다.

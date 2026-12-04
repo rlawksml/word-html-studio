@@ -9,6 +9,11 @@
 - README 수동 실행 안내에 같은 확인을 적었다.
 - `.github/workflows/python-e2e.yml`: `apps/web/**`·`e2e/python/**` PR과 수동 실행에서 `.env.local` 없는 CI 러너로 로컬 앱(127.0.0.1:4173)을 띄우고 pytest를 실행한다. 필수 검사(`verify`)와 분리했다.
 
+## 10월 이후 앱 변경 반영
+
+- 10월 이후 추가된 통합본 순서 API(#86) `GET /api/digest-order`를 저장된 순서가 없는 빈 상태로 mock했다. `PUT`은 mock하지 않아 예상 밖 상태 변경으로 잡힌다.
+- CI 러너는 `ubuntu-24.04`로 고정했다(고정 버전 playwright 1.51이 ubuntu 26.04 Chromium 미지원).
+
 ## 검증
 
 | 항목 | 결과 |
