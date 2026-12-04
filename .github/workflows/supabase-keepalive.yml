@@ -51,13 +51,25 @@ jobs:
             echo "::error::STAGING_SUPABASE_URL must be the staging project (kriyjyyudngtibrtkylf)."
             exit 1
           fi
-          status="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
+          body="$RUNNER_TEMP/staging-keepalive.json"
+          status="$(curl --silent --show-error --output "$body" --write-out "%{http_code}" \
             --retry 3 --retry-delay 5 --retry-all-errors --connect-timeout 10 --max-time 30 \
             -H "apikey: $STAGING_SUPABASE_PUBLISHABLE_KEY" \
             "$STAGING_SUPABASE_URL/rest/v1/bookstores?select=id&limit=1")"
-          # 권한 때문에 401·403이 와도 요청은 DB까지 도달한 것이다. 5xx나 연결 실패만 장애로 본다.
           if [[ "$status" == "000" || "$status" -ge 500 ]]; then
             echo "::error::Staging Supabase check failed with HTTP $status (paused or unavailable?)"
             exit 1
           fi
-          echo "Staging Supabase check reached the project (HTTP $status)."
+          # 데이터는 출력하지 않는다. 실패 응답이면 오류 코드만 보여 키 문제(게이트웨이에서 거절)와
+          # 테이블 권한 문제(DB까지 도달)를 구분한다.
+          if [[ "$status" != "200" ]]; then
+            code="$(jq -r '(.code // .error // "unknown") | tostring' "$body" 2>/dev/null | head -c 40)"
+            if [[ "$code" == "42501" ]]; then
+              echo "Staging Supabase reached the database (HTTP $status, permission code 42501)."
+            else
+              echo "::warning::Staging Supabase answered HTTP $status (code: ${code:-unknown}). Check that STAGING_SUPABASE_PUBLISHABLE_KEY is the staging publishable key."
+            fi
+          else
+            echo "Staging Supabase reached the database (HTTP 200)."
+          fi
+          rm -f "$body"
