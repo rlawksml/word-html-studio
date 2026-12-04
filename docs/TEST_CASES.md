@@ -989,3 +989,11 @@ exactfb75c62에서 typecheck/lint/build/기본26파일247TC와 엄격 자식 종
 `STAGE-ARTIFACT-15~16` (native 합성 fixture): 업로드를 끈 `offline_app`은 전체 회귀 뒤 경로 진단만 실행한다. 차단 항목의 고정 위치·이름 형태·확장자·구두점 분류 및 리터럴 import 증거만 출력하며 이름·내용·해시·빌드 키를 출력하거나 아카이브를 만들지 않는다. 리터럴 참조가 없다는 결과는 동적 참조가 없다는 증거가 아니며, 경로 진단 결과는 앱 회귀 통과 여부와 구분한다.
 
 `STAGE-ARTIFACT-17` (P0, native 합성 fixture): 실제 미전송 진단에서 확인한 서버 정적 JavaScript 참조에 맞춰 `dist/server/_next/static/`의 파일명에서만 `~`를 추가 허용한다. 하위 폴더의 일반 이름과 최대 128자 ASCII 규칙을 지키며, 폴더명·클라이언트·SSR·서버 일반 경로·다른 확장자·다른 구두점·끝 개행·비밀 이름은 수집과 수신 양쪽에서 차단한다. 해당 파일의 인라인 소스맵도 계속 차단한다. 실제 전송 PASS는 별도 TC 14로 판단한다.
+
+### Python Playwright 로컬 mock smoke — PY-SAFE / PY-VISITOR / PY-AUTH (2026-12-04 도입, PR #84)
+
+- 위치: `e2e/python/`. 기존 Node 테스트를 대체하지 않는 별도 브라우저 확인이다. CI `Python E2E (mock)` 워크플로가 PR마다 실행한다.
+- 안전 경계: loopback·명시 포트 base URL만 허용, 운영·스테이징·원격 호스트 차단, API route mock 외 상태 변경 요청은 실패 처리. 로컬 실습기는 `apps/web/.env.local`이 운영 Supabase를 가리키면 앱을 띄우지 않는다.
+- PY-VISITOR: 공개 소식 상세 dialog와 검색. PY-AUTH: placeholder 암호로 mock session 후 저장하지 않는 클릭만.
+- 실행: `e2e/python/README.md`, `E2E_LAB_START.md`.
+
