@@ -1,0 +1,63 @@
+name: Supabase keepalive
+
+# Supabase Free 프로젝트는 일주일 동안 활동이 없으면 자동 일시정지된다(2026-09 운영, 2026-12 스테이징 사례, #69).
+# 데이터를 바꾸지 않는 GET 요청만 보내 활동을 남기고, 실패하면 Actions 결과로 알린다.
+on:
+  schedule:
+    # 8시간마다(UTC 00:17, 08:17, 16:17 = KST 09:17, 17:17, 01:17).
+    - cron: "17 */8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    name: Read-only keepalive
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Production workspace (public read)
+        env:
+          HEALTH_URL: https://bookstore-news-studio-v11.rlawksml.workers.dev/api/workspace
+        shell: bash
+        run: |
+          status="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
+            --retry 3 --retry-delay 5 --retry-all-errors --connect-timeout 10 --max-time 30 \
+            "$HEALTH_URL")"
+          if [[ "$status" != "200" ]]; then
+            echo "::error::Production workspace check failed with HTTP $status"
+            exit 1
+          fi
+          echo "Production workspace check passed (HTTP 200)."
+
+      - name: Staging Supabase (publishable key, read-only)
+        # 스테이징 Worker는 외부에 열려 있지 않아 Supabase REST에 직접 읽기 요청을 보낸다.
+        # 저장소 Secret 두 개가 없으면 건너뛴다. 비밀(secret/service role) 키는 쓰지 않는다.
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        shell: bash
+        run: |
+          if [[ -z "$STAGING_SUPABASE_URL" || -z "$STAGING_SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "::notice::Staging keepalive skipped: STAGING_SUPABASE_URL / STAGING_SUPABASE_PUBLISHABLE_KEY secrets are not set."
+            exit 0
+          fi
+          if [[ "$STAGING_SUPABASE_URL" != "https://kriyjyyudngtibrtkylf.supabase.co" ]]; then
+            echo "::error::STAGING_SUPABASE_URL must be the staging project (kriyjyyudngtibrtkylf)."
+            exit 1
+          fi
+          status="$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
+            --retry 3 --retry-delay 5 --retry-all-errors --connect-timeout 10 --max-time 30 \
+            -H "apikey: $STAGING_SUPABASE_PUBLISHABLE_KEY" \
+            "$STAGING_SUPABASE_URL/rest/v1/bookstores?select=id&limit=1")"
+          # 권한 때문에 401·403이 와도 요청은 DB까지 도달한 것이다. 5xx나 연결 실패만 장애로 본다.
+          if [[ "$status" == "000" || "$status" -ge 500 ]]; then
+            echo "::error::Staging Supabase check failed with HTTP $status (paused or unavailable?)"
+            exit 1
+          fi
+          echo "Staging Supabase check reached the project (HTTP $status)."
