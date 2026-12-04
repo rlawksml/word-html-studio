@@ -212,22 +212,22 @@ test("publishes complete SEO metadata, discovery routes, and a social preview", 
   ]);
 
   const home = await homeResponse.text();
-  assertCanonicalUrl(home, "https://bookstore-news-studio.rlawksml.chatgpt.site/");
+  assertCanonicalUrl(home, "https://bookstore-news-studio-v11.rlawksml.workers.dev/");
   assert.match(home, /property="og:title" content="지관서가 동네책방 소식"/);
-  assert.match(home, /property="og:image" content="https:\/\/bookstore-news-studio\.rlawksml\.chatgpt\.site\/og-bookstore-news\.png"/);
+  assert.match(home, /property="og:image" content="https:\/\/bookstore-news-studio-v11\.rlawksml\.workers\.dev\/og-bookstore-news\.png"/);
   assert.match(home, /name="twitter:card" content="summary_large_image"/);
-  assert.match(home, /rel="manifest" href="https:\/\/bookstore-news-studio\.rlawksml\.chatgpt\.site\/manifest\.webmanifest"/);
+  assert.match(home, /rel="manifest" href="https:\/\/bookstore-news-studio-v11\.rlawksml\.workers\.dev\/manifest\.webmanifest"/);
   assert.match(home, /application\/ld\+json/);
   assert.match(home, /CollectionPage/);
 
   const help = await helpResponse.text();
-  assertCanonicalUrl(help, "https://bookstore-news-studio.rlawksml.chatgpt.site/help");
+  assertCanonicalUrl(help, "https://bookstore-news-studio-v11.rlawksml.workers.dev/help");
   const improvements = await improvementsResponse.text();
   assert.match(improvements, /name="robots" content="noindex, nofollow"/);
 
   assert.equal(robotsResponse.status, 200);
   assert.match(await robotsResponse.text(), /Disallow: \/api\//);
-  assert.match(await sitemapResponse.text(), /bookstore-news-studio\.rlawksml\.chatgpt\.site\/help/);
+  assert.match(await sitemapResponse.text(), /bookstore-news-studio-v11\.rlawksml\.workers\.dev\/help/);
   assert.match(await manifestResponse.text(), /동네책방 소식/);
   assert.ok(socialImage.size > 50_000, "공유 미리보기 이미지가 비어 있으면 안 됩니다.");
 

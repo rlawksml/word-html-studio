@@ -312,7 +312,7 @@ def page_cover(c: canvas.Canvas) -> None:
         size=9.5,
         color=INK,
     )
-    draw_qr(c, "https://bookstore-news-studio.rlawksml.chatgpt.site/", PAGE_W - MARGIN - 72, 220, 60)
+    draw_qr(c, "https://bookstore-news-studio-v11.rlawksml.workers.dev/", PAGE_W - MARGIN - 72, 220, 60)
 
     c.setFillColor(colors.HexColor("#AEB2AD"))
     c.setFont("Guide", 8)
@@ -653,11 +653,11 @@ def page_faq(c: canvas.Canvas) -> None:
         y -= answer_h + 29
 
     draw_card(c, MARGIN, 111, CONTENT_W, 76, fill=WHITE)
-    draw_qr(c, "https://bookstore-news-studio.rlawksml.chatgpt.site/", MARGIN + 12, 44, 54)
+    draw_qr(c, "https://bookstore-news-studio-v11.rlawksml.workers.dev/", MARGIN + 12, 44, 54)
     draw_para(c, "서비스 바로가기", MARGIN + 82, 94, CONTENT_W - 94, size=10.5, bold=True)
     draw_para(
         c,
-        "https://bookstore-news-studio.rlawksml.chatgpt.site/",
+        "https://bookstore-news-studio-v11.rlawksml.workers.dev/",
         MARGIN + 82,
         74,
         CONTENT_W - 94,
@@ -665,7 +665,7 @@ def page_faq(c: canvas.Canvas) -> None:
         color=MUTED,
     )
     c.linkURL(
-        "https://bookstore-news-studio.rlawksml.chatgpt.site/",
+        "https://bookstore-news-studio-v11.rlawksml.workers.dev/",
         (MARGIN, 35, PAGE_W - MARGIN, 111),
         relative=0,
     )
