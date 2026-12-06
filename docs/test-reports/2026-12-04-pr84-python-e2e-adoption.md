@@ -20,3 +20,8 @@
 |---|---|
 | `tests/test_safety.py`, `tests/test_practice_runner.py` (운영 env 차단 포함) | 로컬 21 passed |
 | `tests/test_smoke.py` (방문자·역할 mock) | CI `Python E2E (mock)` |
+
+## #91 발행 월 비우기 UI 확인 (2026-12-06)
+
+- `e2e/python/tests/test_month_input.py`: HTML 편집 mock 로그인 후 발행 월 칸 비우기 → 화면·마지막 유효 월·완료 책방 목록 유지, 다른 달 이동 후 원래 달 복귀, 통합본 화면에서 비우기, 브라우저 오류(pageerror) 0, 잘못된 월로 통합본 순서 조회 0.
+- #91의 코드 수정(마지막 유효 월 유지, 달력 계산 방어, PMONTH-01~15)은 v1.1부터 운영에 있고, 이 테스트는 남아 있던 실제 화면 확인을 CI로 채운다.
