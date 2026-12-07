@@ -40,5 +40,6 @@ commit;
 
 ## 판정
 
-- 로컬 테스트: `node --test apps/web/tests/supabase-keepalive-workflow.test.mjs`. 응답을 모의하고 실제 데이터에 접속하지 않는다.
+- 로컬 테스트: `node --test apps/web/tests/supabase-keepalive-workflow.test.mjs` 6/6 PASS. 응답을 모의하고 실제 데이터에 접속하지 않았다.
+- [수동 합성 실패 실행 47766046357](https://github.com/rlawksml/word-html-studio/actions/runs/47766046357): 의도된 시험만 failure, 운영·스테이징 점검은 모두 skipped. 예약 실행과 같은 발신 계정이다. 조회 시점 GitHub 알림 API에 일치 항목이 없었으며 이메일 실제 수신은 미확인이다.
 - 자동 점검 대체는 NO-GO: 스테이징의 실제 읽기 및 알림 수신 확인이 남아 있다. 기존 자동 점검을 비활성화하지 않는다. 운영 DB/설정·Worker·배포는 이번 PR 범위가 아니다.
