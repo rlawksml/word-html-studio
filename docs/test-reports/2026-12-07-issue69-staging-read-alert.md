@@ -43,4 +43,12 @@ commit;
 - 로컬 테스트: `node --test apps/web/tests/supabase-keepalive-workflow.test.mjs` 6/6 PASS. 응답을 모의하고 실제 데이터에 접속하지 않았다.
 - [수동 합성 실패 실행 47766046357](https://github.com/rlawksml/word-html-studio/actions/runs/47766046357): 의도된 시험만 failure, 운영·스테이징 점검은 모두 skipped. 예약 실행과 같은 발신 계정이다. 조회 시점 GitHub 알림 API에 일치 항목이 없었으며 이메일 실제 수신은 미확인이다.
 - [스테이징 전용 실행 47766639835](https://github.com/rlawksml/word-html-studio/actions/runs/47766639835), 2026-12-07 15:48 KST: 실제 마커 조회 PASS. 운영 조회와 합성 알림 시험 작업은 모두 skipped.
-- 자동 점검 대체는 아직 NO-GO: 실패 메일 수신은 사용자 확인 대기이며 새 워크플로 예약은 적용하지 않았다. 기존 자동 점검은 유지한다.
+- ~~자동 점검 대체는 아직 NO-GO~~ → 2026-12-15 GO (아래 추가 기록).
+
+## 추가 기록 (2026-12-15 KST)
+
+- 기존 점검의 한계가 실제로 드러남: 401만 받던 스테이징이 12-07 실조회 후 약 7일 만에 일시정지되어 예약 실행 [49470097007](https://github.com/rlawksml/word-html-studio/actions/runs/49470097007) 등이 DNS 오류로 실패. 운영은 계속 200.
+- 대시보드에서 스테이징 프로젝트 재개(데이터 유지). 수동 실행 [49550319815](https://github.com/rlawksml/word-html-studio/actions/runs/49550319815) 운영 200·스테이징 도달 확인.
+- 실패 알림 메일 수신 확인: 수동 실패 실행 [49549987972](https://github.com/rlawksml/word-html-studio/actions/runs/49549987972)에 대해 22:22 KST 메일("All jobs have failed")을 사용자가 받음.
+- 재개된 DB에서 이 브랜치 `staging_only` 실행 [49551200424](https://github.com/rlawksml/word-html-studio/actions/runs/49551200424) PASS(마커 실조회 true).
+- 판정: GO. main에 반영되어야 예약 실행이 실조회로 바뀐다.
