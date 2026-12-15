@@ -16,3 +16,6 @@ backups/
 *.doc
 *.docx
 *.zip
+playwright-report/
+test-results/
+.coverage
